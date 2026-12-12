@@ -45,6 +45,8 @@ jobs:
           npx tsc --noEmit
           npm run build
           npm test
+          git checkout -- dist
+          git clean -fd dist
 
       - name: Query Federal Register, EUR-Lex, UK & State Regulatory Feeds
         id: check_statutes
@@ -54,6 +56,22 @@ jobs:
           else
             node scripts/check-statutory-updates.mjs
           fi
+
+      - name: Publish Statutory Report to Job Summary
+        if: always()
+        run: |
+          if [ -f statutory-update-report.md ]; then
+            cat statutory-update-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Statutory Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: statutory-update-report
+          path: statutory-update-report.md
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Create Pull Request on Statutory Change
         id: cpr
