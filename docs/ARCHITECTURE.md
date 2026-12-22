@@ -1,6 +1,6 @@
 <!-- diagram-meta
-  last-validated: 2026-12-12
-  validated-commit: 4957687
+  last-validated: 2026-12-22
+  validated-commit: 7912933
   covers: [src/**, schemas/**, scripts/**, .github/workflows/**]
   generated-by: manual
 -->
