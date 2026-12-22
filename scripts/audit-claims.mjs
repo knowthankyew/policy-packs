@@ -47,7 +47,6 @@ const REPO_ROOT = resolve(__dirname, '..');
 const PROHIBITED_WORDS = [
   /\bbullet-?proof\b/i,
   /\brock\s+solid\b/i,
-  /\brock\s+solid\b/i,
   /\bconclusive\b/i,
   /\bdefinitive\b/i,
   /\binfinitely scalable\b/i,
@@ -56,15 +55,12 @@ const PROHIBITED_WORDS = [
 /**
  * Audit 1: Zero-Egress Air-Gap Invariant
  */
-export function auditZeroEgress(errors = []) {
-  const dirsToScan = [resolve(REPO_ROOT, 'src')];
-  const distDir = resolve(REPO_ROOT, 'dist');
+export function auditZeroEgress(errors = [], repoRoot = REPO_ROOT) {
+  const dirsToScan = [resolve(repoRoot, 'src')];
+  const distDir = resolve(repoRoot, 'dist');
   if (existsSync(distDir)) {
     dirsToScan.push(distDir);
   }
-
-  const networkPrimitiveRegex =
-    /(?:\b(?:fetch|\??\.\s*fetch)\s*\(|=\s*fetch\b|\b(?:XMLHttpRequest|axios)\b|\[\s*['"`](?:fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|axios)['"`]\s*\]|\bnavigator\s*(?:\??\.\s*sendBeacon|\[\s*['"`]sendBeacon['"`]\s*\])|\bnew\s+(?:WebSocket|EventSource|Image)\b|\bnew\s+Worker\s*\(\s*(?:new\s+URL\s*\(\s*)?['\"`]https?:\/\/|\bimport\s*\(\s*['"`]https?:\/\/|\bdocument\s*(?:\??\.\s*createElement|\[\s*['"`]createElement['"`]\s*\])\s*\(\s*['"`]script['"`]\s*\)|\b(?:window|globalThis|self)\s*(?:\.\s*fetch|\[\s*['"`]fetch['"`]\s*\]))/;
 
   function scanDirectory(dir) {
     if (!existsSync(dir)) return;
@@ -74,7 +70,7 @@ export function auditZeroEgress(errors = []) {
       if (entry.isDirectory()) {
         scanDirectory(fullPath);
       } else if (/\.(ts|js|mjs)$/.test(entry.name)) {
-        const relPath = fullPath.replace(REPO_ROOT + '/', '');
+        const relPath = fullPath.replace(repoRoot + '/', '');
         const code = readFileSync(fullPath, 'utf-8');
         const fileErrors = scanSourceForNetworkPrimitives(code, relPath);
         errors.push(...fileErrors);
@@ -90,12 +86,12 @@ export function auditZeroEgress(errors = []) {
 /**
  * Audit 2: Statutory Grounding & Audit Dates
  */
-export function auditStatutoryGrounding(errors = []) {
+export function auditStatutoryGrounding(errors = [], repoRoot = REPO_ROOT) {
   const domains = ['subscriptions', 'tenancy', 'healthcare', 'wage', 'warranties'];
   let checkedPacks = 0;
 
   for (const domain of domains) {
-    const dataDir = resolve(REPO_ROOT, 'src', domain, 'data');
+    const dataDir = resolve(repoRoot, 'src', domain, 'data');
     if (!existsSync(dataDir)) {
       errors.push(`Missing data directory for domain: ${domain}`);
       continue;
@@ -140,8 +136,11 @@ const VACATED_CFR_PATTERN = /\b16\s*CFR\s*(?:Part|§)\s*425\b/i;
 
 /**
  * Audit 2b: Fail-Closed Check Against Citing Vacated Federal Rules as Active Law
+ * @param {string[]} [errors]
+ * @param {Array<{label: string, value?: string}> | null} [overrideRuleStrings]
+ * @param {string} [repoRoot]
  */
-export function auditNoVacatedCitations(errors = [], overrideRuleStrings = null) {
+export function auditNoVacatedCitations(errors = [], overrideRuleStrings = null, repoRoot = REPO_ROOT) {
   const fieldsToInspect = [];
 
   if (Array.isArray(overrideRuleStrings)) {
@@ -149,7 +148,7 @@ export function auditNoVacatedCitations(errors = [], overrideRuleStrings = null)
       fieldsToInspect.push(entry);
     }
   } else {
-    const subDir = resolve(REPO_ROOT, 'src', 'subscriptions', 'data');
+    const subDir = resolve(repoRoot, 'src', 'subscriptions', 'data');
     if (existsSync(subDir)) {
       for (const file of readdirSync(subDir).filter((f) => f.endsWith('.json'))) {
         const content = JSON.parse(readFileSync(resolve(subDir, file), 'utf-8'));
@@ -186,13 +185,13 @@ export function auditNoVacatedCitations(errors = [], overrideRuleStrings = null)
 /**
  * Audit 3: Vocabulary Guardrails
  */
-export function auditVocabulary(errors = []) {
+export function auditVocabulary(errors = [], repoRoot = REPO_ROOT) {
   const docsToCheck = [
-    resolve(REPO_ROOT, 'README.md'),
-    resolve(REPO_ROOT, 'ROADMAP.md'),
-    resolve(REPO_ROOT, 'ARCHITECTURE.md'),
+    resolve(repoRoot, 'README.md'),
+    resolve(repoRoot, 'ROADMAP.md'),
+    resolve(repoRoot, 'ARCHITECTURE.md'),
   ];
-  const docsDir = resolve(REPO_ROOT, 'docs');
+  const docsDir = resolve(repoRoot, 'docs');
   if (existsSync(docsDir)) {
     for (const entry of readdirSync(docsDir)) {
       if (entry.endsWith('.md')) {
@@ -217,7 +216,7 @@ export function auditVocabulary(errors = []) {
       for (const pattern of PROHIBITED_WORDS) {
         if (pattern.test(line)) {
           errors.push(
-            `Prohibited marketing word '${pattern.source}' found in ${docPath.replace(REPO_ROOT + '/', '')}:${idx + 1}: ${line.trim()}`
+            `Prohibited marketing word '${pattern.source}' found in ${docPath.replace(repoRoot + '/', '')}:${idx + 1}: ${line.trim()}`
           );
         }
       }
@@ -228,7 +227,7 @@ export function auditVocabulary(errors = []) {
 /**
  * Audit 4: ReDoS Safety & Pattern Integrity
  */
-export function auditReDoSSafety(errors = []) {
+export function auditReDoSSafety(errors = [], repoRoot = REPO_ROOT, timeoutThresholdMs = 50) {
   // Subscription declarative packs are deployed in-extension on untrusted DOM text; require strict safeRegex
   const strictPacks = [
     'src/subscriptions/data/us-federal.json',
@@ -238,7 +237,7 @@ export function auditReDoSSafety(errors = []) {
   ];
 
   for (const packRel of strictPacks) {
-    const fullPath = resolve(REPO_ROOT, packRel);
+    const fullPath = resolve(repoRoot, packRel);
     if (!existsSync(fullPath)) continue;
     const raw = JSON.parse(readFileSync(fullPath, 'utf-8'));
     for (const rule of raw.rules || []) {
@@ -259,7 +258,7 @@ export function auditReDoSSafety(errors = []) {
   const domains = ['subscriptions', 'tenancy', 'warranties'];
 
   for (const domain of domains) {
-    const dataDir = resolve(REPO_ROOT, 'src', domain, 'data');
+    const dataDir = resolve(repoRoot, 'src', domain, 'data');
     if (!existsSync(dataDir)) continue;
 
     const files = readdirSync(dataDir).filter((f) => f.endsWith('.json'));
@@ -289,8 +288,8 @@ export function auditReDoSSafety(errors = []) {
           const start = Date.now();
           rx.test(probe);
           const duration = Date.now() - start;
-          if (duration > 50) {
-            errors.push(`ReDoS execution timeout probe exceeded (>50ms: ${duration}ms) in ${domain}/${file}: ${p}`);
+          if (duration > timeoutThresholdMs) {
+            errors.push(`ReDoS execution timeout probe exceeded (>${timeoutThresholdMs}ms: ${duration}ms) in ${domain}/${file}: ${p}`);
           }
         } catch (err) {
           errors.push(`Invalid RegExp pattern in ${domain}/${file}: ${p} (${err.message})`);
@@ -303,14 +302,13 @@ export function auditReDoSSafety(errors = []) {
 /**
  * Audit 5: Shared Claims Linter Core Parity & Anti-Drift Invariant
  */
-export function auditCoreIntegrity(errors = []) {
-  const canonicalPath = resolve(REPO_ROOT, 'scripts/claims-linter-core.mjs');
+export function auditCoreIntegrity(errors = [], repoRoot = REPO_ROOT, devRoot = resolve(repoRoot, '..')) {
+  const canonicalPath = resolve(repoRoot, 'scripts/claims-linter-core.mjs');
   if (!existsSync(canonicalPath)) {
     errors.push('Missing canonical scripts/claims-linter-core.mjs in policy-packs.');
     return;
   }
   const canonicalContent = readFileSync(canonicalPath, 'utf-8');
-  const devRoot = resolve(REPO_ROOT, '..');
   const siblingRepos = [
     'bill-of-rights-bot',
     'careCheck',

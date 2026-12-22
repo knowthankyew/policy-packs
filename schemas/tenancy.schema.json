@@ -15,7 +15,7 @@
     "jurisdiction": { "type": "string" },
     "jurisdictionName": { "type": "string" },
     "statuteVersion": { "type": "string" },
-    "lastAudited": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "lastAudited": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "format": "date" },
     "officialSourceUrl": { "type": "string", "format": "uri" },
     "rules": {
       "type": "array",

@@ -49,7 +49,7 @@
                   "cfr": { "type": "string" },
                   "jurisdiction": { "type": "string" },
                   "apiKeywords": { "type": "array", "items": { "type": "string" } },
-                  "lastVerifiedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+                  "lastVerifiedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "format": "date" }
                 }
               }
             }
@@ -59,13 +59,15 @@
     },
     {
       "type": "object",
+      "additionalProperties": false,
       "required": ["jurisdictionCode", "jurisdictionName", "statuteTitle", "codification", "lastAudited", "officialSourceUrl", "rules"],
       "properties": {
+        "$schema": { "type": "string" },
         "jurisdictionCode": { "type": "string" },
         "jurisdictionName": { "type": "string" },
         "statuteTitle": { "type": "string" },
         "codification": { "type": "string" },
-        "lastAudited": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "lastAudited": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "format": "date" },
         "officialSourceUrl": { "type": "string", "format": "uri" },
         "regulatoryStatus": { "type": "object" },
         "rules": {
